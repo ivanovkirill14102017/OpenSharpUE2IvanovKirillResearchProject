@@ -43,14 +43,34 @@ public sealed class SceneCreatureVisualResolver
             .Select(x => ResolveResource(clientRoot, packageIndex, x, "Texture"))
             .ToArray();
         var effectResolver = new SceneCreatureClassEffectResolver(clientRoot, packageIndex);
+        ValidateNpcEffectFields(entry);
         return new SceneCreatureVisualData
         {
             NpcId = (int)entry.Tag,
             ActorClassResource = actorClass,
             MeshResource = mesh,
             TextureResources = textures,
-            AttachedEffects = effectResolver.Resolve(actorClass)
+            AttachedEffects = effectResolver.Resolve(actorClass),
+            AttackEffectResource = string.IsNullOrWhiteSpace(entry.Effect)
+                ? null
+                : ResolveResource(clientRoot, packageIndex, entry.Effect, "Emitter"),
+            RaidBossEffectResource = entry.RbEffectOn == 1
+                ? ResolveResource(clientRoot, packageIndex, entry.RbEffect!, "Emitter")
+                : null,
+            RaidBossEffectScale = entry.RbEffectOn == 1 ? entry.RbEffectScale : null
         };
+    }
+
+    internal static void ValidateNpcEffectFields(NpcGrpDatEntry entry)
+    {
+        if (entry.RbEffectOn is not 0 and not 1)
+        {
+            throw new L2Viewer.PackageCore.PackageReadException($"NPC {entry.Tag} has unsupported rb_effect_on value {entry.RbEffectOn}.");
+        }
+        if (entry.RbEffectOn == 1 && (string.IsNullOrWhiteSpace(entry.RbEffect) || !entry.RbEffectScale.HasValue))
+        {
+            throw new L2Viewer.PackageCore.PackageReadException($"NPC {entry.Tag} enables rb_effect without a complete effect reference and scale.");
+        }
     }
 
     private static IEnumerable<NpcGrpDatEntry> FindCandidates(IEnumerable<NpcGrpDatEntry> entries, string identifier)

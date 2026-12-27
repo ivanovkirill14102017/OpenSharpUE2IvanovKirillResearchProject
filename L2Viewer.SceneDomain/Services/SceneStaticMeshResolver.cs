@@ -23,6 +23,33 @@ public sealed class SceneStaticMeshResolver
         _textureManager = textureManager;
     }
 
+    public IReadOnlyDictionary<string, SceneStaticMeshDefinition> ResolveResourceReferences(
+        string sourcePackagePath,
+        IEnumerable<SceneStaticMeshResourceReference> references)
+    {
+        if (references == null)
+        {
+            throw new ArgumentNullException(nameof(references));
+        }
+
+        var rawReferences = references.Select(reference =>
+        {
+            if (reference == null)
+            {
+                throw new ArgumentException("Static mesh reference is null.", nameof(references));
+            }
+
+            return new UnrFileObjectReference
+            {
+                RawReference = 0,
+                Kind = UnrFileReferenceKind.Import,
+                ClassName = "StaticMesh",
+                PackageName = reference.Id.PackageName,
+                ObjectName = reference.Id.ObjectPath
+            };
+        });
+        return ResolveMany(sourcePackagePath, rawReferences);
+    }
     public IReadOnlyDictionary<string, SceneStaticMeshDefinition> ResolveMany(string mapPath, IEnumerable<UnrFileObjectReference> staticMeshReferences)
     {
         var uniqueReferences = staticMeshReferences

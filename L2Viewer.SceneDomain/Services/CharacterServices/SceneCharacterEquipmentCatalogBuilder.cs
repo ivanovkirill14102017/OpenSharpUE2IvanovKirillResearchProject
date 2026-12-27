@@ -90,7 +90,8 @@ public sealed class SceneCharacterEquipmentCatalogBuilder
                 UnrealClassNames.SkeletalMesh,
                 0,
                 0,
-                SceneWeaponAnimationClass.None);
+                SceneWeaponAnimationClass.None,
+                0, 0, 0, null);
             AddItem(itemsBySlot, item, skeletalResources, warnings);
         }
 
@@ -117,7 +118,11 @@ public sealed class SceneCharacterEquipmentCatalogBuilder
                 UnrealClassNames.SkeletalMesh,
                 weaponEntry.WeaponType,
                 weaponEntry.Handness,
-                ResolveAnimationClass(dbItem.ItemId, weaponEntry.WeaponType, weaponEntry.Handness, weaponEntry.BodyPart));
+                ResolveAnimationClass(dbItem.ItemId, weaponEntry.WeaponType, weaponEntry.Handness, weaponEntry.BodyPart),
+                weaponEntry.CrystalType,
+                weaponEntry.SoulShotCount,
+                weaponEntry.SpiritShotCount,
+                string.IsNullOrWhiteSpace(weaponEntry.Effect) ? null : weaponEntry.Effect);
             AddItem(itemsBySlot, item, skeletalResources, warnings);
         }
 
@@ -138,7 +143,8 @@ public sealed class SceneCharacterEquipmentCatalogBuilder
             Gender = gender,
             VisualFamily = visualFamily,
             Slots = slots,
-            Warnings = warnings
+            Warnings = warnings,
+            WeaponEffects = new SceneWeaponEffectCatalogBuilder().Build(clientRoot)
         };
     }
 
@@ -300,7 +306,11 @@ public sealed class SceneCharacterEquipmentCatalogBuilder
         string meshClassName,
         uint rawWeaponType,
         uint rawHandness,
-        SceneWeaponAnimationClass animationClass)
+        SceneWeaponAnimationClass animationClass,
+        uint rawCrystalType,
+        uint soulShotCount,
+        uint spiritShotCount,
+        string? weaponEffectReference)
     {
         var meshResources = BuildReferences(meshReferences, meshClassName);
         var textureResources = BuildReferences(textureReferences, UnrealClassNames.Texture);
@@ -314,6 +324,10 @@ public sealed class SceneCharacterEquipmentCatalogBuilder
             BodyPartKey = dbItem.BodyPartKey,
             RawWeaponType = rawWeaponType,
             RawHandness = rawHandness,
+            RawCrystalType = rawCrystalType,
+            SoulShotCount = soulShotCount,
+            SpiritShotCount = spiritShotCount,
+            WeaponEffectReference = weaponEffectReference,
             AnimationClass = animationClass,
             PaperdollSlots = bodyPartMapping.PaperdollSlots,
             AppearanceSlots = appearanceSlots,

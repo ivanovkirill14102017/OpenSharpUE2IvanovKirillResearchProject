@@ -6,7 +6,7 @@ namespace L2Viewer.SceneDomain.Services;
 
 public sealed class SceneSkillVisualBuilder
 {
-    public SceneSkillVisualData Build(string clientRoot, int skillId)
+    public SceneSkillVisualData Build(string clientRoot, int skillId, int? npcId = null, string? npcSequenceName = null)
     {
         if (string.IsNullOrWhiteSpace(clientRoot))
         {
@@ -81,7 +81,9 @@ public sealed class SceneSkillVisualBuilder
             .ToArray());
 
         var mobTriggers = ReadOptional(mobSkillAnimPath, warnings, () => DatFileReader.ReadDocument<MobSkillAnimGrpDatDocument>(mobSkillAnimPath).Entries
-            .Where(x => x.SkillId == skillId)
+            .Where(x => x.SkillId == skillId &&
+                (!npcId.HasValue || x.NpcId == npcId.Value) &&
+                (npcSequenceName == null || x.SequenceName.Equals(npcSequenceName, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.NpcId)
             .ThenBy(x => x.SequenceName, StringComparer.OrdinalIgnoreCase)
             .Select(x => new SceneMobSkillTriggerData
@@ -94,6 +96,11 @@ public sealed class SceneSkillVisualBuilder
                 NpcClass = x.NpcClass
             })
             .ToArray());
+
+        if (npcId.HasValue && mobTriggers.Length == 0)
+        {
+            throw new L2Viewer.PackageCore.PackageReadException($"MobSkillAnimgrp.dat has no skill {skillId} mapping for NPC {npcId.Value} and sequence '{npcSequenceName}'.");
+        }
 
         if (!File.Exists(lineageEffectPath))
         {

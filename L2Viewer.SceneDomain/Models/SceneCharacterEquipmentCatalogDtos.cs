@@ -39,6 +39,7 @@ public sealed class SceneCharacterEquipmentCatalogData
     public required SceneCharacterVisualFamily VisualFamily { get; init; }
     public required IReadOnlyList<SceneCharacterEquipmentCatalogSlotData> Slots { get; init; }
     public required IReadOnlyList<string> Warnings { get; init; }
+    public required SceneWeaponEffectCatalogData WeaponEffects { get; init; }
 }
 
 public sealed class SceneCharacterEquipmentCatalogSlotData
@@ -55,6 +56,10 @@ public sealed class SceneCharacterEquipmentCatalogItemData
     public required string BodyPartKey { get; init; }
     public required uint RawWeaponType { get; init; }
     public required uint RawHandness { get; init; }
+    public required uint RawCrystalType { get; init; }
+    public required uint SoulShotCount { get; init; }
+    public required uint SpiritShotCount { get; init; }
+    public string? WeaponEffectReference { get; init; }
     public required SceneWeaponAnimationClass AnimationClass { get; init; }
     public required IReadOnlyList<SceneCharacterPaperdollSlot> PaperdollSlots { get; init; }
     public required IReadOnlyList<SceneCharacterPaperdollSlot> AppearanceSlots { get; init; }

@@ -18,7 +18,63 @@ public sealed class SceneSkillVisualData
 public sealed class SceneSkillVisualEffectData
 {
     public required string Stem { get; init; }
+    public required SceneSkillVisualPattern Pattern { get; init; }
     public required IReadOnlyList<SceneSkillVisualStageData> Stages { get; init; }
+    public IReadOnlyList<SceneSkillVisualMechanismData> Mechanisms { get; init; } = [];
+    public IReadOnlyList<SceneSkillVisualRibbonData> Ribbons { get; init; } = [];
+}
+
+public enum SceneSkillVisualMechanismKind
+{
+    // The same LineageEffect class is invoked several times; mb.5093 (Antharas Meteor)
+    // and mb.5118 (Siren Cancel) use fixed offsets and delays, not random region spawns.
+    RepeatedModuleInstances,
+    // A SkillAction explicitly names a skeleton bone as the effect anchor.
+    BoneAttachedEffect,
+    // A SkillAction explicitly uses the Trail attachment method.
+    TrailAttachedEffect,
+    // The client's SkillAction has OnMultiTarget set; target selection remains game logic.
+    MultiTargetAction,
+    // A SkillAction specifies a nonzero SpawnDelay.
+    DelayedAction,
+    // The client places actions in the ChannelingActions phase.
+    ChannelingAction,
+    // The native skill-ID path creates a separate RibbonSet emitter on the caster weapon.
+    NativeWeaponRibbon,
+    // The native skill-ID path sends an NSkillProjectile back toward the caster.
+    NativeReturningProjectile,
+    // The native skill-ID path supplies a specific placement rule instead of SkillAction_LocateEffect.
+    NativePlacementRule
+}
+
+public enum SceneSkillVisualMechanismOrigin
+{
+    SkillAction,
+    NativeClientRule
+}
+
+public sealed record SceneSkillVisualMechanismData(
+    SceneSkillVisualMechanismKind Kind,
+    SceneSkillVisualMechanismOrigin Origin,
+    string EffectReference,
+    IReadOnlyList<int> StageOrders);
+
+public enum SceneSkillVisualPattern
+{
+    ExplicitActionSequence,
+    CasterOnly,
+    CasterThenTarget,
+    CasterThenTargets,
+    TargetOnly,
+    CasterProjectileImpact
+}
+
+public sealed class SceneSkillVisualRibbonData
+{
+    public required string EffectClassName { get; init; }
+    public required SceneSkillVisualNativeRule Rule { get; init; }
+    public required int AfterStageOrder { get; init; }
+    public required float ScaleMultiplier { get; init; }
 }
 
 public sealed class SceneSkillNameEntryData
@@ -78,8 +134,8 @@ public sealed class SceneMobSkillVisualData
     public required string MeshPackagePath { get; init; }
     public required string SequenceName { get; init; }
     public required string SequenceCategory { get; init; }
-    public string? ActorEffectReference { get; init; }
-    public string? ActorEffectPackagePath { get; init; }
+    public required float SequenceDurationSeconds { get; init; }
+    public required IReadOnlyList<SceneSkeletalAnimationNotify> Notifies { get; init; }
 }
 
 public sealed class SceneSkillVisualStageData
@@ -98,6 +154,7 @@ public sealed class SceneSkillVisualStageData
 
 public sealed class SceneSkillVisualPlacementData
 {
+    public SceneSkillVisualNativeRule NativeRule { get; init; }
     public required string VisualReference { get; init; }
     public required SceneSkillVisualPhase Phase { get; init; }
     public required int SpecificStage { get; init; }
@@ -112,7 +169,20 @@ public sealed class SceneSkillVisualPlacementData
     public required bool OnMultiTarget { get; init; }
     public required bool SizeScale { get; init; }
     public required float SpawnDelay { get; init; }
-    public float? FlyingTime { get; init; }
+    public SceneProjectileMotionData? ProjectileMotion { get; init; }
+}
+
+public enum SceneSkillVisualNativeRule
+{
+    None,
+    CasterRightHand,
+    CasterLeftHand,
+    TargetLeftArm,
+    TargetOriginTowardCasterTwoRadii,
+    CasterForwardRadiusOverOnePointFive,
+    CasterRightHandRibbonSet,
+    // engine.dll 0x104f7f24..0x104f8051: cylinder center + rotated X * radius + Z * half-height / 3.
+    CasterForwardRadiusUpperThird
 }
 
 public enum SceneSkillVisualPhase
@@ -149,31 +219,9 @@ public sealed class SceneSkillVisualLayerData
     public SceneResourceLocation? StaticMeshResource { get; init; }
     public IReadOnlyList<SceneSkillVisualMeshPartData> MeshParts { get; init; } = [];
     public string? TextureReference { get; init; }
-    public byte? DrawStyle { get; init; }
-    public bool UseMeshBlendMode { get; init; }
-    public int? TextureUSubdivisions { get; init; }
-    public int? TextureVSubdivisions { get; init; }
-    public int? SubdivisionStart { get; init; }
-    public int? SubdivisionEnd { get; init; }
-    public bool UseRandomSubdivision { get; init; }
-    public bool BlendBetweenSubdivisions { get; init; }
+    public required SceneParticleLayerData Particle { get; init; }
     public SceneResourceReference? TextureResourceReference { get; init; }
     public SceneResourceLocation? TextureResource { get; init; }
-    public float? Opacity { get; init; }
-    public float? FadeOutStartTime { get; init; }
-    public bool FadeOut { get; init; }
-    public float? FadeInEndTime { get; init; }
-    public bool FadeIn { get; init; }
-    public int? MaxParticles { get; init; }
-    public UnrFloatRange? LifetimeRange { get; init; }
-    public Vector3? Acceleration { get; init; }
-    public UnrRangeVector? StartLocationRange { get; init; }
-    public UnrRangeVector? StartSizeRange { get; init; }
-    public UnrRangeVector? StartVelocityRange { get; init; }
-    public UnrRangeVector? StartSpinRange { get; init; }
-    public UnrRangeVector? SpinsPerSecondRange { get; init; }
-    public UnrParticleColorScale[] ColorScale { get; init; } = [];
-    public UnrParticleSizeScale[] SizeScale { get; init; } = [];
 }
 
 public sealed class SceneSkillVisualMeshPartData

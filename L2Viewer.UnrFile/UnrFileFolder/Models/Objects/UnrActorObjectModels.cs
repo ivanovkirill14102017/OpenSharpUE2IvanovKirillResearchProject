@@ -13,7 +13,7 @@ public sealed class UnrConvexVolumeObject : UnrVolumeBaseObject
 public sealed class UnrAntiPortalActorObject : UnrActorBaseObject;
 public sealed class UnrBeamEmitterObject : UnrActorBaseObject, IUnrFadeInParticleLayerObject, IUnrColorScaledParticleLayerObject
 {
-    public byte? DetermineEndPointBy { get; init; }
+    public UnrBeamParameters Beam { get; init; } = new();
     public UnrParticleColorScale[] ColorScale { get; init; } = [];
     public UnrRangeVector? ColorMultiplierRange { get; init; }
     public float? Opacity { get; init; }

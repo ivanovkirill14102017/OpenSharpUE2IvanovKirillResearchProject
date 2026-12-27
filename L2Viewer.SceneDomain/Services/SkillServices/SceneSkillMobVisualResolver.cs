@@ -30,7 +30,7 @@ internal static class SceneSkillMobVisualResolver
             .ToDictionary(x => x.Key, x => x.First());
         var resourcePackageIndex = ScenePackageIndexer.BuildResourcePackageIndex(clientRoot);
         var skeletalBuilder = new SceneSkeletalAssetBuilder();
-        var sequenceCategoryByMesh = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        var sequencesByMesh = new Dictionary<string, IReadOnlyDictionary<string, SceneSkeletalAnimationSequence>>(StringComparer.OrdinalIgnoreCase);
         var result = new List<SceneMobSkillVisualData>(mobTriggers.Count);
 
         foreach (var trigger in mobTriggers.OrderBy(x => x.NpcId).ThenBy(x => x.SequenceName, StringComparer.OrdinalIgnoreCase))
@@ -46,19 +46,17 @@ internal static class SceneSkillMobVisualResolver
                 continue;
             }
 
-            if (!sequenceCategoryByMesh.TryGetValue(npcVisual.Mesh, out var sequenceCategoryMap))
+            if (!sequencesByMesh.TryGetValue(npcVisual.Mesh, out var sequenceMap))
             {
                 var asset = skeletalBuilder.BuildNamed(meshPackagePath, meshObjectName);
-                sequenceCategoryMap = asset.AnimationSet.Sequences
-                    .ToDictionary(x => x.Name, x => x.Category, StringComparer.OrdinalIgnoreCase);
-                sequenceCategoryByMesh[npcVisual.Mesh] = sequenceCategoryMap;
+                sequenceMap = asset.AnimationSet.Sequences
+                    .ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
+                sequencesByMesh[npcVisual.Mesh] = sequenceMap;
             }
 
-            string? actorEffectPackagePath = null;
-            if (TrySplitReference(npcVisual.Effect, out var actorEffectPackageName, out _) &&
-                resourcePackageIndex.TryGetValue(actorEffectPackageName, out var resolvedActorEffectPath))
+            if (!sequenceMap.TryGetValue(trigger.SequenceName, out var sequence))
             {
-                actorEffectPackagePath = resolvedActorEffectPath;
+                throw new L2Viewer.PackageCore.PackageReadException($"MobSkillAnimgrp.dat maps skill {trigger.SkillId} and NPC {trigger.NpcId} to missing sequence '{trigger.SequenceName}' in '{npcVisual.Mesh}'.");
             }
 
             result.Add(new SceneMobSkillVisualData
@@ -68,9 +66,11 @@ internal static class SceneSkillMobVisualResolver
                 MeshReference = npcVisual.Mesh,
                 MeshPackagePath = meshPackagePath,
                 SequenceName = trigger.SequenceName,
-                SequenceCategory = sequenceCategoryMap.TryGetValue(trigger.SequenceName, out var category) ? category : "unknown",
-                ActorEffectReference = string.IsNullOrWhiteSpace(npcVisual.Effect) ? null : npcVisual.Effect,
-                ActorEffectPackagePath = actorEffectPackagePath
+                SequenceCategory = sequence.Category,
+                SequenceDurationSeconds = sequence.AnimRate > 0f && sequence.NumRawFrames > 0
+                    ? sequence.NumRawFrames / sequence.AnimRate
+                    : sequence.TrackTime,
+                Notifies = sequence.Notifies
             });
         }
 

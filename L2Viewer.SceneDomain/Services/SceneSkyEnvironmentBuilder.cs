@@ -6,6 +6,24 @@ namespace L2Viewer.SceneDomain.Services;
 
 public sealed class SceneSkyEnvironmentBuilder
 {
+    public SceneSkyEnvironmentData Load(string clientRoot)
+    {
+        var path = Path.Combine(clientRoot, "maps", "skylevel.unr");
+        if (!File.Exists(path)) throw new FileNotFoundException("Client sky level was not found.", path);
+        var sky = Build(L2Viewer.UnrFile.UnrFileReader.Read(path));
+        return new SceneSkyEnvironmentData
+        {
+            SourceMap = SceneReferenceUtilities.BuildMapResourceLocation(clientRoot, path, "SkyLevel", "Map"),
+            SkyZones = sky.SkyZones,
+            Suns = sky.Suns,
+            Moons = sky.Moons,
+            Geometry = sky.Geometry,
+            Layers = sky.Layers,
+            SourceReferences = sky.SourceReferences,
+            SurfaceMaterials = sky.SurfaceMaterials
+        };
+    }
+
     public SceneSkyEnvironmentData Build(L2Viewer.UnrFile.UnrFile unr)
     {
         var lightingBuilder = new SceneLightingBuilder();

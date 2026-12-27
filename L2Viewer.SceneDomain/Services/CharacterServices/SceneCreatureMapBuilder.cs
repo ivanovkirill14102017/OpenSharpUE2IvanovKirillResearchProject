@@ -62,6 +62,7 @@ public sealed class SceneCreatureMapBuilder
                 spawn.npc_templateid,
                 spawn.id);
             var displayName = string.IsNullOrWhiteSpace(npcName.Name) ? npc.name : npcName.Name;
+            SceneCreatureVisualResolver.ValidateNpcEffectFields(visual);
 
             results.Add(new SceneCreatureSpawnData
             {
@@ -83,6 +84,13 @@ public sealed class SceneCreatureMapBuilder
                 MeshResource = mesh,
                 SurfaceResources = surfaces,
                 AttachedEffects = classEffectResolver.Resolve(actorClass),
+                AttackEffectResource = string.IsNullOrWhiteSpace(visual.Effect)
+                    ? null
+                    : dataset.GetResourceLocation(visual.Effect, "Emitter", spawn.npc_templateid, spawn.id),
+                RaidBossEffectResource = visual.RbEffectOn == 1
+                    ? dataset.GetResourceLocation(visual.RbEffect!, "Emitter", spawn.npc_templateid, spawn.id)
+                    : null,
+                RaidBossEffectScale = visual.RbEffectOn == 1 ? visual.RbEffectScale : null,
                 Heading = spawn.heading,
                 SpawnCount = spawn.count,
                 RandomOffsetX = spawn.randomx,

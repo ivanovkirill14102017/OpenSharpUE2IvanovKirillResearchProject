@@ -133,6 +133,17 @@ internal static class SceneSkeletalAnimationSemantics
             .Select(notify =>
             {
                 var notifyClassName = ResolveNotifyClassName(ukx, notify);
+                UkxFileObject? effect = null;
+                if (string.Equals(notifyClassName, "AnimNotify_Effect", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (notify.NotifyObjectReference?.ExportIndex is not int effectIndex ||
+                        effectIndex < 0 || effectIndex >= ukx.ExportObjects.Count)
+                        throw new L2Viewer.PackageCore.PackageReadException("AnimNotify_Effect has no exported payload.");
+                    effect = ukx.ExportObjects[effectIndex].Object;
+                }
+                var effectClass = effect?.UnknownProperties.SingleOrDefault(x => x.Name == "EffectClass")?.ObjectReference;
+                var bone = effect?.UnknownProperties.SingleOrDefault(x => x.Name == "Bone")?.NameValue;
+                var attach = effect?.UnknownProperties.SingleOrDefault(x => x.Name == "Attach");
                 return new SceneSkeletalAnimationNotify
                 {
                     Time = notify.Time,
@@ -140,12 +151,32 @@ internal static class SceneSkeletalAnimationSemantics
                     NotifyClassName = notifyClassName,
                     NotifyObjectName = notify.NotifyObjectReference?.ObjectName,
                     ExtraText = string.IsNullOrWhiteSpace(notify.LineageExtraText) ? null : notify.LineageExtraText,
+                    EffectClassReference = effectClass is null ? null : $"{effectClass.PackageName}.{effectClass.ObjectName}",
+                    EffectBone = bone,
+                    EffectAttach = attach?.BoolValue,
+                    EffectOffsetLocation = ReadEffectVector(effect, "OffsetLocation", false),
+                    EffectOffsetRotation = ReadEffectVector(effect, "OffsetRotation", true),
                     IsCombatImpact = string.Equals(notifyClassName, "AnimNotify_AttackItem", StringComparison.OrdinalIgnoreCase),
                     IsProjectileRelease = string.Equals(notifyClassName, "AnimNotify_AttackShot", StringComparison.OrdinalIgnoreCase),
                     IsSoundCue = string.Equals(notifyClassName, "AnimNotify_Sound", StringComparison.OrdinalIgnoreCase)
                 };
             })
             .ToArray();
+    }
+
+    private static System.Numerics.Vector3? ReadEffectVector(UkxFileObject? effect, string name, bool rotator)
+    {
+        var raw = effect?.UnknownProperties.SingleOrDefault(x => x.Name == name)?.RawHex;
+        if (raw is null)
+            return null;
+        if (raw.Length != 24)
+            throw new L2Viewer.PackageCore.PackageReadException($"Invalid {name} in {effect!.ObjectName}.");
+        var bytes = new byte[12];
+        for (var i = 0; i < bytes.Length; i++)
+            bytes[i] = Convert.ToByte(raw.Substring(i * 2, 2), 16);
+        return rotator
+            ? new System.Numerics.Vector3(BitConverter.ToInt32(bytes, 0), BitConverter.ToInt32(bytes, 4), BitConverter.ToInt32(bytes, 8))
+            : new System.Numerics.Vector3(BitConverter.ToSingle(bytes, 0), BitConverter.ToSingle(bytes, 4), BitConverter.ToSingle(bytes, 8));
     }
 
     private static string? ResolveNotifyClassName(UkxFile.UkxFile ukx, UkxMeshAnimNotify notify)

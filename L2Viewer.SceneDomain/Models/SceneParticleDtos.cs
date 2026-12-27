@@ -70,7 +70,7 @@ public sealed class SceneSpriteEmitterLayerData : SceneColorScaledParticleLayerD
     public UnrParticleSizeScale[] SizeScale { get; init; } = [];
     public UnrRangeVector? StartSizeRange { get; init; }
     public bool UniformSize { get; init; }
-    public byte? DrawStyle { get; init; }
+    public SceneParticleDrawStyle? DrawStyle { get; init; }
     public string? TextureReference { get; init; }
     public int? TextureUSubdivisions { get; init; }
     public int? TextureVSubdivisions { get; init; }
@@ -82,13 +82,13 @@ public sealed class SceneSpriteEmitterLayerData : SceneColorScaledParticleLayerD
     public SceneSurfaceResourceReference? SurfaceResourceReference =>
         string.IsNullOrWhiteSpace(TextureReference) ? null : SceneSurfaceResourceReference.Parse(TextureReference);
     public SceneMaterialBlendMode MaterialBlendMode =>
-        SceneMaterialBlendModeInterpreter.FromParticleDrawStyle(DrawStyle ?? 3);
+        SceneMaterialBlendModeInterpreter.FromParticleDrawStyle(DrawStyle ?? SceneParticleDrawStyle.Translucent);
 }
 
 public sealed class SceneMeshEmitterLayerData : SceneFadeInParticleLayerData
 {
     public string? StaticMeshReference { get; init; }
-    public byte? DrawStyle { get; init; }
+    public SceneParticleDrawStyle? DrawStyle { get; init; }
     public bool UseMeshBlendMode { get; init; }
     public bool RenderTwoSided { get; init; }
     public bool SpinParticles { get; init; }
@@ -104,7 +104,7 @@ public sealed class SceneMeshEmitterLayerData : SceneFadeInParticleLayerData
 public sealed class SceneBeamEmitterLayerData : SceneFadeInParticleLayerData
 {
     public string? TextureReference { get; init; }
-    public byte? DetermineEndPointBy { get; init; }
+    public required SceneBeamData Beam { get; init; }
     public UnrRangeVector? ColorMultiplierRange { get; init; }
     public UnrRangeVector? StartLocationRange { get; init; }
     public UnrFloatRange? SphereRadiusRange { get; init; }
@@ -132,7 +132,7 @@ public sealed class SceneVertMeshEmitterLayerData : SceneFadeInParticleLayerData
     public bool SpinParticles { get; init; }
     public UnrRangeVector? StartSpinRange { get; init; }
     public UnrRangeVector? StartSizeRange { get; init; }
-    public byte? DrawStyle { get; init; }
+    public SceneParticleDrawStyle? DrawStyle { get; init; }
     public UnrRangeVector? StartVelocityRange { get; init; }
     public SceneVertexMeshResourceReference? MeshResourceReference =>
         string.IsNullOrWhiteSpace(VertexMeshReference) ? null : SceneVertexMeshResourceReference.Parse(VertexMeshReference);

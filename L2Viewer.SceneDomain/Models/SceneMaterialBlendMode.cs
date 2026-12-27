@@ -12,17 +12,17 @@ public enum SceneMaterialBlendMode
 
 public static class SceneMaterialBlendModeInterpreter
 {
-    public static SceneMaterialBlendMode FromParticleDrawStyle(byte drawStyle)
+    public static SceneMaterialBlendMode FromParticleDrawStyle(SceneParticleDrawStyle drawStyle)
     {
         return drawStyle switch
         {
-            0 => SceneMaterialBlendMode.Opaque,
-            1 => SceneMaterialBlendMode.AlphaBlend,
-            2 => SceneMaterialBlendMode.Modulated,
-            3 => SceneMaterialBlendMode.Additive,
-            4 => SceneMaterialBlendMode.AlphaModulate,
-            5 => SceneMaterialBlendMode.Darken,
-            6 => SceneMaterialBlendMode.Additive,
+            SceneParticleDrawStyle.Regular => SceneMaterialBlendMode.Opaque,
+            SceneParticleDrawStyle.AlphaBlend => SceneMaterialBlendMode.AlphaBlend,
+            SceneParticleDrawStyle.Modulated => SceneMaterialBlendMode.Modulated,
+            SceneParticleDrawStyle.Translucent => SceneMaterialBlendMode.Additive,
+            SceneParticleDrawStyle.AlphaModulate => SceneMaterialBlendMode.AlphaModulate,
+            SceneParticleDrawStyle.Darken => SceneMaterialBlendMode.Darken,
+            SceneParticleDrawStyle.Brighten => SceneMaterialBlendMode.Additive,
             _ => throw new InvalidOperationException($"Unsupported Unreal particle draw style '{drawStyle}'.")
         };
     }

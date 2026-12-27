@@ -33,6 +33,14 @@ internal static class UnrBeamEmitterObjectReader
         UnrFileObjectReference? physicsVolumeReference = null;
         UnrFileObjectReference? staticMeshReference = null;
         byte? determineEndPointBy = null;
+        UnrBeamEndPoint[] endPoints = [];
+        Vector3? startLocationOffset = null;
+        UnrRangeVector? startVelocityRange = null;
+        float? initialParticlesPerSecond = null;
+        bool? automaticInitialSpawning = null;
+        bool? respawnDeadParticles = null;
+        float? beamTextureUScale = null;
+        float? beamTextureVScale = null;
         var colorScale = new List<UnrParticleColorScale>();
         UnrRangeVector? colorMultiplierRange = null;
         float? opacity = null;
@@ -231,7 +239,28 @@ internal static class UnrBeamEmitterObjectReader
                     relativeWarmupTime = reader.ReadFloatProperty(tag, className, exportIndex, objectName);
                     return;
                 case UnrBeamEmitterPropertyKind.BeamEndPoints:
-                    AddUnknownProperty(tag);
+                    endPoints = UnrBeamEndPointReader.Read(package, reader, tag, className, exportIndex, objectName);
+                    return;
+                case UnrBeamEmitterPropertyKind.StartLocationOffset:
+                    startLocationOffset = reader.ReadVectorProperty(tag, className, exportIndex, objectName);
+                    return;
+                case UnrBeamEmitterPropertyKind.StartVelocityRange:
+                    startVelocityRange = UnrStructPropertyReader.ReadRangeVectorProperty(package, reader, tag, className, exportIndex, objectName);
+                    return;
+                case UnrBeamEmitterPropertyKind.InitialParticlesPerSecond:
+                    initialParticlesPerSecond = reader.ReadFloatProperty(tag, className, exportIndex, objectName);
+                    return;
+                case UnrBeamEmitterPropertyKind.AutomaticInitialSpawning:
+                    automaticInitialSpawning = ReadStrictBool(tag, className, exportIndex, objectName);
+                    return;
+                case UnrBeamEmitterPropertyKind.RespawnDeadParticles:
+                    respawnDeadParticles = ReadStrictBool(tag, className, exportIndex, objectName);
+                    return;
+                case UnrBeamEmitterPropertyKind.BeamTextureUScale:
+                    beamTextureUScale = reader.ReadFloatProperty(tag, className, exportIndex, objectName);
+                    return;
+                case UnrBeamEmitterPropertyKind.BeamTextureVScale:
+                    beamTextureVScale = reader.ReadFloatProperty(tag, className, exportIndex, objectName);
                     return;
             }
         }
@@ -303,7 +332,18 @@ internal static class UnrBeamEmitterObjectReader
             TextureReference = textureReference,
             PhysicsVolumeReference = physicsVolumeReference,
             StaticMeshReference = staticMeshReference,
-            DetermineEndPointBy = determineEndPointBy,
+            Beam = new UnrBeamParameters
+            {
+                DetermineEndPointBy = determineEndPointBy,
+                EndPoints = endPoints,
+                StartLocationOffset = startLocationOffset,
+                StartVelocityRange = startVelocityRange,
+                InitialParticlesPerSecond = initialParticlesPerSecond,
+                AutomaticInitialSpawning = automaticInitialSpawning,
+                RespawnDeadParticles = respawnDeadParticles,
+                BeamTextureUScale = beamTextureUScale,
+                BeamTextureVScale = beamTextureVScale
+            },
             ColorScale = colorScale.OrderBy(x => x.ArrayIndex).ToArray(),
             ColorMultiplierRange = colorMultiplierRange,
             Opacity = opacity,
@@ -356,6 +396,13 @@ internal static class UnrBeamEmitterObjectReader
         PhysicsVolume,
         StaticMesh,
         BeamEndPoints,
+        StartLocationOffset,
+        StartVelocityRange,
+        InitialParticlesPerSecond,
+        AutomaticInitialSpawning,
+        RespawnDeadParticles,
+        BeamTextureUScale,
+        BeamTextureVScale,
         DetermineEndPointBy,
         ColorScale,
         ColorMultiplierRange,

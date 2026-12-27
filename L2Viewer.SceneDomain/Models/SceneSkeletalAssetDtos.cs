@@ -157,6 +157,11 @@ public sealed class SceneSkeletalAnimationNotify
     public string? NotifyClassName { get; init; }
     public string? NotifyObjectName { get; init; }
     public string? ExtraText { get; init; }
+    public string? EffectClassReference { get; init; }
+    public string? EffectBone { get; init; }
+    public bool? EffectAttach { get; init; }
+    public Vector3? EffectOffsetLocation { get; init; }
+    public Vector3? EffectOffsetRotation { get; init; }
     public required bool IsCombatImpact { get; init; }
     public required bool IsProjectileRelease { get; init; }
     public required bool IsSoundCue { get; init; }

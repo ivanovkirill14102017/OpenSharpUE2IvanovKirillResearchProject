@@ -17,6 +17,11 @@ public sealed class SceneCreatureSpawnData
     public required SceneResourceLocation MeshResource { get; init; }
     public required SceneResourceLocation[] SurfaceResources { get; init; }
     public SceneCreatureAttachedEffectData[] AttachedEffects { get; init; } = [];
+    // npcgrp effect/attack_effect; the exact runtime trigger is outside this static record.
+    public SceneResourceLocation? AttackEffectResource { get; init; }
+    // npcgrp rb_effect is enabled by rb_effect_on and belongs to the NPC visual.
+    public SceneResourceLocation? RaidBossEffectResource { get; init; }
+    public float? RaidBossEffectScale { get; init; }
     public required int Heading { get; init; }
     public required int SpawnCount { get; init; }
     public required int RandomOffsetX { get; init; }
@@ -52,4 +57,7 @@ public sealed class SceneCreatureVisualData
     public required SceneResourceLocation MeshResource { get; init; }
     public required SceneResourceLocation[] TextureResources { get; init; }
     public required SceneCreatureAttachedEffectData[] AttachedEffects { get; init; }
+    public SceneResourceLocation? AttackEffectResource { get; init; }
+    public SceneResourceLocation? RaidBossEffectResource { get; init; }
+    public float? RaidBossEffectScale { get; init; }
 }

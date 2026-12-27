@@ -56,34 +56,13 @@ public static class UnrSkillEffectPackageReader
     {
         return new UnrSkillEffectLayerObject
         {
+            Particle = layer,
             ExportIndex = layer.ExportIndex,
             ObjectName = layer.ObjectName,
             ClassName = layer.ClassName,
             LayerName = layer.NameValue,
             StaticMeshReference = null,
             TextureReference = layer.TextureReference,
-            DrawStyle = layer.DrawStyle,
-            TextureUSubdivisions = layer.TextureUSubdivisions,
-            TextureVSubdivisions = layer.TextureVSubdivisions,
-            SubdivisionStart = layer.SubdivisionStart,
-            SubdivisionEnd = layer.SubdivisionEnd,
-            UseRandomSubdivision = layer.UseRandomSubdivision,
-            BlendBetweenSubdivisions = layer.BlendBetweenSubdivisions,
-            Opacity = layer.Opacity,
-            FadeOutStartTime = layer.FadeOutStartTime,
-            FadeOut = layer.FadeOut,
-            FadeInEndTime = null,
-            FadeIn = false,
-            MaxParticles = layer.MaxParticles,
-            LifetimeRange = layer.LifetimeRange,
-            Acceleration = layer.Acceleration,
-            StartLocationRange = null,
-            StartSizeRange = layer.StartSizeRange,
-            StartVelocityRange = layer.StartVelocityRange,
-            StartSpinRange = layer.StartSpinRange,
-            SpinsPerSecondRange = layer.SpinsPerSecondRange,
-            ColorScale = layer.ColorScale,
-            SizeScale = layer.SizeScale
         };
     }
 
@@ -91,29 +70,13 @@ public static class UnrSkillEffectPackageReader
     {
         return new UnrSkillEffectLayerObject
         {
+            Particle = layer,
             ExportIndex = layer.ExportIndex,
             ObjectName = layer.ObjectName,
             ClassName = layer.ClassName,
             LayerName = layer.NameValue,
             StaticMeshReference = layer.StaticMeshReference,
             TextureReference = null,
-            DrawStyle = layer.DrawStyle,
-            UseMeshBlendMode = layer.UseMeshBlendMode,
-            Opacity = layer.Opacity,
-            FadeOutStartTime = layer.FadeOutStartTime,
-            FadeOut = layer.FadeOut,
-            FadeInEndTime = layer.FadeInEndTime,
-            FadeIn = layer.FadeIn,
-            MaxParticles = layer.MaxParticles,
-            LifetimeRange = layer.LifetimeRange,
-            Acceleration = null,
-            StartLocationRange = null,
-            StartSizeRange = layer.StartSizeRange,
-            StartVelocityRange = layer.StartVelocityRange,
-            StartSpinRange = layer.StartSpinRange,
-            SpinsPerSecondRange = layer.SpinsPerSecondRange,
-            ColorScale = layer.ColorScale,
-            SizeScale = layer.UseSizeScale ? layer.SizeScale : []
         };
     }
 
@@ -121,27 +84,13 @@ public static class UnrSkillEffectPackageReader
     {
         return new UnrSkillEffectLayerObject
         {
+            Particle = layer,
             ExportIndex = layer.ExportIndex,
             ObjectName = layer.ObjectName,
             ClassName = layer.ClassName,
             LayerName = layer.NameValue,
             StaticMeshReference = layer.StaticMeshReference,
             TextureReference = layer.TextureReference,
-            Opacity = layer.Opacity,
-            FadeOutStartTime = layer.FadeOutStartTime,
-            FadeOut = layer.FadeOut,
-            FadeInEndTime = layer.FadeInEndTime,
-            FadeIn = layer.FadeIn,
-            MaxParticles = layer.MaxParticles,
-            LifetimeRange = layer.LifetimeRange,
-            Acceleration = null,
-            StartLocationRange = layer.StartLocationRange,
-            StartSizeRange = layer.StartSizeRange,
-            StartVelocityRange = null,
-            StartSpinRange = null,
-            SpinsPerSecondRange = null,
-            ColorScale = layer.ColorScale,
-            SizeScale = []
         };
     }
 
@@ -149,28 +98,13 @@ public static class UnrSkillEffectPackageReader
     {
         return new UnrSkillEffectLayerObject
         {
+            Particle = layer,
             ExportIndex = layer.ExportIndex,
             ObjectName = layer.ObjectName,
             ClassName = layer.ClassName,
             LayerName = layer.NameValue,
             StaticMeshReference = layer.StaticMeshReference,
             TextureReference = layer.TextureReference,
-            DrawStyle = layer.DrawStyle,
-            Opacity = layer.Opacity,
-            FadeOutStartTime = layer.FadeOutStartTime,
-            FadeOut = layer.FadeOut,
-            FadeInEndTime = layer.FadeInEndTime,
-            FadeIn = layer.FadeIn,
-            MaxParticles = layer.MaxParticles,
-            LifetimeRange = layer.LifetimeRange,
-            Acceleration = layer.Acceleration,
-            StartLocationRange = layer.StartLocationRange,
-            StartSizeRange = layer.StartSizeRange,
-            StartVelocityRange = layer.StartVelocityRange,
-            StartSpinRange = layer.StartSpinRange,
-            SpinsPerSecondRange = null,
-            ColorScale = layer.ColorScale,
-            SizeScale = []
         };
     }
 

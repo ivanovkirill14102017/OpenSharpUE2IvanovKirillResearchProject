@@ -117,6 +117,7 @@ public sealed class SceneSkyZoneData
 
 public sealed class SceneSkyEnvironmentData
 {
+    public SceneResourceLocation? SourceMap { get; init; }
     public required SceneSkyZoneData[] SkyZones { get; init; }
     public required SceneSunData[] Suns { get; init; }
     public required SceneMoonData[] Moons { get; init; }

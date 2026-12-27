@@ -118,6 +118,20 @@ public sealed class SceneParticleBuilder
         };
     }
 
+    public static SceneParticleLayerData BuildLayer(string sourcePath, UnrFileObject layer)
+    {
+        var reference = CreateExportReference(layer);
+        var objects = new Dictionary<int, UnrFileObject> { [layer.ExportIndex] = layer };
+        return layer switch
+        {
+            UnrSpriteEmitterObject => ResolveSpriteEmitterLayer(sourcePath, reference, objects)!,
+            UnrMeshEmitterObject => ResolveMeshEmitterLayer(sourcePath, reference, objects)!,
+            UnrBeamEmitterObject => ResolveBeamEmitterLayer(sourcePath, reference, objects)!,
+            UnrVertMeshEmitterObject => ResolveVertMeshEmitterLayer(sourcePath, reference, objects)!,
+            _ => throw new PackageReadException($"Unsupported particle layer '{layer.ClassName}'.")
+        };
+    }
+
     private static SceneSpriteEmitterLayerData? ResolveSpriteEmitterLayer(
         string sourcePath,
         UnrFileObjectReference? reference,
@@ -152,7 +166,7 @@ public sealed class SceneParticleBuilder
                 SizeScale = sprite.SizeScale,
                 StartSizeRange = sprite.StartSizeRange,
                 UniformSize = sprite.UniformSize,
-                DrawStyle = sprite.DrawStyle,
+                DrawStyle = SceneParticleDrawStyleInterpreter.FromRaw(sprite.DrawStyle),
                 TextureReference = ToReferenceText(sprite.TextureReference),
                 TextureUSubdivisions = sprite.TextureUSubdivisions,
                 TextureVSubdivisions = sprite.TextureVSubdivisions,
@@ -188,7 +202,7 @@ public sealed class SceneParticleBuilder
                 Name = identity.Name,
                 UnknownProperties = identity.UnknownProperties,
                 StaticMeshReference = ToReferenceText(mesh.StaticMeshReference),
-                DrawStyle = mesh.DrawStyle,
+                DrawStyle = SceneParticleDrawStyleInterpreter.FromRaw(mesh.DrawStyle),
                 UseMeshBlendMode = mesh.UseMeshBlendMode,
                 RenderTwoSided = mesh.RenderTwoSided,
                 Opacity = timed.Opacity,
@@ -230,7 +244,7 @@ public sealed class SceneParticleBuilder
                 Name = identity.Name,
                 UnknownProperties = identity.UnknownProperties,
                 TextureReference = ToReferenceText(beam.TextureReference),
-                DetermineEndPointBy = beam.DetermineEndPointBy,
+                Beam = SceneBeamInterpreter.Adapt(beam.Beam),
                 ColorScale = colorScaled.ColorScale,
                 ColorMultiplierRange = beam.ColorMultiplierRange,
                 Opacity = timed.Opacity,
@@ -290,7 +304,7 @@ public sealed class SceneParticleBuilder
                 SpinParticles = vertMesh.SpinParticles,
                 StartSpinRange = vertMesh.StartSpinRange,
                 StartSizeRange = vertMesh.StartSizeRange,
-                DrawStyle = vertMesh.DrawStyle,
+                DrawStyle = SceneParticleDrawStyleInterpreter.FromRaw(vertMesh.DrawStyle),
                 LifetimeRange = timed.LifetimeRange,
                 StartVelocityRange = vertMesh.StartVelocityRange,
                 WarmupTicksPerSecond = timed.WarmupTicksPerSecond,

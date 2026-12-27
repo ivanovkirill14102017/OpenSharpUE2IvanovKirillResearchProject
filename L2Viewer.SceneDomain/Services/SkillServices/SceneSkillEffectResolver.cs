@@ -40,8 +40,26 @@ internal static class SceneSkillEffectResolver
         {
             var legacyReference = $"native.skill.{skillId}";
             var legacyResolvedStages = new List<SceneSkillVisualStageData>();
+            var legacyRibbons = new List<SceneSkillVisualRibbonData>();
             foreach (var legacyStage in legacyStages!)
             {
+                if (legacyStage.Rule == SceneSkillVisualNativeRule.CasterRightHandRibbonSet)
+                {
+                    if (!legacyStage.ClassName.Equals("RibbonSet", StringComparison.Ordinal) ||
+                        !classSupers.TryGetValue(legacyStage.ClassName, out var ribbonSuper) ||
+                        !string.Equals(ribbonSuper, "Emitter", StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new PackageReadException($"Native ribbon class '{legacyStage.ClassName}' for skill {skillId} was not found as an Emitter in LineageEffect.u.");
+                    }
+                    legacyRibbons.Add(new SceneSkillVisualRibbonData
+                    {
+                        EffectClassName = legacyStage.ClassName,
+                        Rule = legacyStage.Rule,
+                        AfterStageOrder = legacyResolvedStages.Count - 1,
+                        ScaleMultiplier = 0.8f
+                    });
+                    continue;
+                }
                 if (!stagesByClass.TryGetValue(legacyStage.ClassName, out var rawStage))
                 {
                     throw new PackageReadException($"Native skill visual class '{legacyStage.ClassName}' for skill {skillId} was not found in LineageEffect.u.");
@@ -55,6 +73,7 @@ internal static class SceneSkillEffectResolver
 
                 var placement = new SceneSkillVisualPlacementData
                 {
+                    NativeRule = legacyStage.Rule,
                     VisualReference = legacyReference,
                     Phase = legacyStage.Phase,
                     SpecificStage = 0,
@@ -62,17 +81,25 @@ internal static class SceneSkillEffectResolver
                     Offset = default,
                     SpawnOnTarget = legacyStage.SpawnOnTarget,
                     RelativeToCylinder = false,
-                    UseCharacterRotation = false,
+                    UseCharacterRotation = legacyStage.Rule == SceneSkillVisualNativeRule.CasterForwardRadiusUpperThird,
                     Absolute = false,
                     OnMultiTarget = false,
                     SizeScale = false,
                     SpawnDelay = 0f,
-                    ReturnsToCaster = legacyStage.ReturnsToCaster
+                    ReturnsToCaster = legacyStage.ReturnsToCaster,
+                    ProjectileMotion = isProjectile ? NativeProjectileMotionCatalog.Resolve(rawStage.ObjectName) : null
                 };
                 legacyResolvedStages.Add(AdaptStage(clientRoot, lineageEffectPath, rawStage, placement, legacyResolvedStages.Count, isProjectile, resourcePackageIndex, staticMeshResolver, warnings));
             }
 
-            return [new SceneSkillVisualEffectData { Stem = legacyReference, Stages = legacyResolvedStages }];
+            return [new SceneSkillVisualEffectData
+            {
+                Stem = legacyReference,
+                Pattern = SceneSkillVisualPattern.ExplicitActionSequence,
+                Stages = legacyResolvedStages,
+                Ribbons = legacyRibbons,
+                Mechanisms = DescribeMechanisms(legacyResolvedStages, legacyRibbons)
+            }];
         }
 
         var effects = new List<SceneSkillVisualEffectData>();
@@ -104,11 +131,106 @@ internal static class SceneSkillEffectResolver
             effects.Add(new SceneSkillVisualEffectData
             {
                 Stem = $"{actionSet.GroupName}.{actionSet.ObjectName}",
-                Stages = stages
+                Pattern = ClassifyPattern(stages),
+                Stages = stages,
+                Mechanisms = DescribeMechanisms(stages, [])
             });
         }
 
         return effects;
+    }
+
+    private static IReadOnlyList<SceneSkillVisualMechanismData> DescribeMechanisms(
+        IReadOnlyList<SceneSkillVisualStageData> stages,
+        IReadOnlyList<SceneSkillVisualRibbonData> ribbons)
+    {
+        var mechanisms = new List<SceneSkillVisualMechanismData>();
+
+        foreach (var group in stages.GroupBy(x => x.StageReference.Reference, StringComparer.OrdinalIgnoreCase))
+        {
+            var instances = group.ToArray();
+            if (instances.Length > 1)
+            {
+                var origin = instances[0].Placement.VisualReference.StartsWith("native.skill.", StringComparison.Ordinal)
+                    ? SceneSkillVisualMechanismOrigin.NativeClientRule
+                    : SceneSkillVisualMechanismOrigin.SkillAction;
+                mechanisms.Add(new SceneSkillVisualMechanismData(
+                    SceneSkillVisualMechanismKind.RepeatedModuleInstances,
+                    origin,
+                    group.Key,
+                    instances.Select(x => x.StageOrder).ToArray()));
+            }
+        }
+
+        foreach (var stage in stages)
+        {
+            var placement = stage.Placement;
+            var origin = placement.VisualReference.StartsWith("native.skill.", StringComparison.Ordinal)
+                ? SceneSkillVisualMechanismOrigin.NativeClientRule
+                : SceneSkillVisualMechanismOrigin.SkillAction;
+            var reference = stage.StageReference.Reference;
+            var order = new[] { stage.StageOrder };
+
+            void Add(SceneSkillVisualMechanismKind kind) => mechanisms.Add(new SceneSkillVisualMechanismData(kind, origin, reference, order));
+
+            if (placement.AttachOn == SceneSkillEffectAttachMethod.BoneSpecified && !string.IsNullOrWhiteSpace(placement.AttachBoneName))
+                Add(SceneSkillVisualMechanismKind.BoneAttachedEffect);
+            if (placement.AttachOn == SceneSkillEffectAttachMethod.Trail)
+                Add(SceneSkillVisualMechanismKind.TrailAttachedEffect);
+            if (placement.OnMultiTarget)
+                Add(SceneSkillVisualMechanismKind.MultiTargetAction);
+            if (placement.SpawnDelay > 0f)
+                Add(SceneSkillVisualMechanismKind.DelayedAction);
+            if (placement.Phase == SceneSkillVisualPhase.Channeling)
+                Add(SceneSkillVisualMechanismKind.ChannelingAction);
+            if (placement.ReturnsToCaster)
+                Add(SceneSkillVisualMechanismKind.NativeReturningProjectile);
+            if (placement.NativeRule != SceneSkillVisualNativeRule.None)
+                Add(SceneSkillVisualMechanismKind.NativePlacementRule);
+        }
+
+        foreach (var ribbon in ribbons)
+        {
+            mechanisms.Add(new SceneSkillVisualMechanismData(
+                SceneSkillVisualMechanismKind.NativeWeaponRibbon,
+                SceneSkillVisualMechanismOrigin.NativeClientRule,
+                ribbon.EffectClassName,
+                []));
+        }
+
+        return mechanisms;
+    }
+
+    private static SceneSkillVisualPattern ClassifyPattern(IReadOnlyList<SceneSkillVisualStageData> stages)
+    {
+        static bool Caster(SceneSkillVisualStageData stage) => !stage.IsProjectile && !stage.Placement.SpawnOnTarget;
+        static bool Target(SceneSkillVisualStageData stage) => !stage.IsProjectile && stage.Placement.SpawnOnTarget;
+
+        if (stages.Count == 1 &&
+            stages[0].Placement.Phase == SceneSkillVisualPhase.Casting && Caster(stages[0]))
+            return SceneSkillVisualPattern.CasterOnly;
+
+        if (stages.Count == 2 &&
+            stages[0].Placement.Phase == SceneSkillVisualPhase.Casting && Caster(stages[0]) &&
+            stages[1].Placement.Phase == SceneSkillVisualPhase.Shot && Target(stages[1]))
+            return SceneSkillVisualPattern.CasterThenTarget;
+
+        if (stages.Count > 2 &&
+            stages[0].Placement.Phase == SceneSkillVisualPhase.Casting && Caster(stages[0]) &&
+            stages.Skip(1).All(stage => stage.Placement.Phase == SceneSkillVisualPhase.Shot && Target(stage)))
+            return SceneSkillVisualPattern.CasterThenTargets;
+
+        if (stages.Count == 1 &&
+            stages[0].Placement.Phase == SceneSkillVisualPhase.Casting && Target(stages[0]))
+            return SceneSkillVisualPattern.TargetOnly;
+
+        if (stages.Count == 3 &&
+            stages[0].Placement.Phase == SceneSkillVisualPhase.Casting && Caster(stages[0]) &&
+            stages[1].Placement.Phase == SceneSkillVisualPhase.Shot && stages[1].IsProjectile &&
+            stages[2].Placement.Phase == SceneSkillVisualPhase.Explosion && Target(stages[2]))
+            return SceneSkillVisualPattern.CasterProjectileImpact;
+
+        return SceneSkillVisualPattern.ExplicitActionSequence;
     }
 
     private static SceneSkillVisualStageData ResolveActionStage(
@@ -144,6 +266,7 @@ internal static class SceneSkillEffectResolver
             throw new PackageReadException($"Effect class '{action.EffectClassName}' referenced by '{visualReference}' was not parsed from LineageEffect.u.");
         }
 
+        var isProjectile = IsProjectile(rawStage.ObjectName, classSupers);
         var placement = new SceneSkillVisualPlacementData
         {
             VisualReference = visualReference,
@@ -159,9 +282,13 @@ internal static class SceneSkillEffectResolver
             OnMultiTarget = action.OnMultiTarget ?? false,
             SizeScale = action.SizeScale ?? false,
             SpawnDelay = action.SpawnDelay ?? 0f,
-            FlyingTime = flyingTime
+            ProjectileMotion = isProjectile && flyingTime.HasValue ? new SceneProjectileMotionData
+            {
+                Kind = SceneProjectileMotionKind.Timed,
+                Duration = flyingTime.Value
+            } : null
         };
-        return AdaptStage(clientRoot, lineageEffectPath, rawStage, placement, stageOrder, IsProjectile(rawStage.ObjectName, classSupers), resourcePackageIndex, staticMeshResolver, warnings);
+        return AdaptStage(clientRoot, lineageEffectPath, rawStage, placement, stageOrder, isProjectile, resourcePackageIndex, staticMeshResolver, warnings);
     }
 
     private static SceneSkillVisualStageData AdaptStage(
@@ -298,31 +425,9 @@ internal static class SceneSkillEffectResolver
             StaticMeshResource = TryResolveResourceLocation(staticMeshResourceReference, resourcePackageIndex, clientRoot, warnings),
             MeshParts = meshParts,
             TextureReference = textureReference,
-            DrawStyle = layer.DrawStyle ?? 3,
-            UseMeshBlendMode = layer.UseMeshBlendMode,
-            TextureUSubdivisions = layer.TextureUSubdivisions,
-            TextureVSubdivisions = layer.TextureVSubdivisions,
-            SubdivisionStart = layer.SubdivisionStart,
-            SubdivisionEnd = layer.SubdivisionEnd,
-            UseRandomSubdivision = layer.UseRandomSubdivision,
-            BlendBetweenSubdivisions = layer.BlendBetweenSubdivisions,
+            Particle = SceneParticleBuilder.BuildLayer(lineageEffectPath, layer.Particle),
             TextureResourceReference = textureResourceReference,
-            TextureResource = TryResolveResourceLocation(textureResourceReference, resourcePackageIndex, clientRoot, warnings),
-            Opacity = layer.Opacity,
-            FadeOutStartTime = layer.FadeOutStartTime,
-            FadeOut = layer.FadeOut,
-            FadeInEndTime = layer.FadeInEndTime,
-            FadeIn = layer.FadeIn,
-            MaxParticles = layer.MaxParticles,
-            LifetimeRange = layer.LifetimeRange,
-            Acceleration = layer.Acceleration,
-            StartLocationRange = layer.StartLocationRange,
-            StartSizeRange = layer.StartSizeRange,
-            StartVelocityRange = layer.StartVelocityRange,
-            StartSpinRange = layer.StartSpinRange,
-            SpinsPerSecondRange = layer.SpinsPerSecondRange,
-            ColorScale = layer.ColorScale,
-            SizeScale = layer.SizeScale
+            TextureResource = TryResolveResourceLocation(textureResourceReference, resourcePackageIndex, clientRoot, warnings)
         };
     }
 
